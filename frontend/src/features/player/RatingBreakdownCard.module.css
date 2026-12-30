@@ -1,0 +1,33 @@
+.components {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1.5rem;
+}
+
+.component {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+}
+
+.component p {
+  color: var(--ink-muted);
+  font-size: 0.9375rem;
+}
+
+.component strong {
+  color: var(--ink);
+}
+
+.details {
+  margin-top: 1.25rem;
+}
+
+.details summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.adjustment {
+  margin-block-start: 1.25rem;
+}

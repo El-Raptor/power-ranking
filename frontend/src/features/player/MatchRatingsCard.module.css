@@ -1,0 +1,21 @@
+.details {
+  margin-top: 1rem;
+}
+
+.details summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.tooltip {
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
+  font-size: 0.875rem;
+}
+
+.tooltip strong {
+  font-size: 1rem;
+}

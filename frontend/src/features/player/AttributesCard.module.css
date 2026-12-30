@@ -1,0 +1,16 @@
+.attributes {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+}
+
+.attribute {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 10rem) 1fr;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.attribute dd {
+  margin: 0;
+}
