@@ -1,0 +1,25 @@
+.cell {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.text {
+  display: grid;
+  line-height: 1.25;
+}
+
+.text a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.text a:hover {
+  text-decoration: underline;
+}
+
+.team {
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
