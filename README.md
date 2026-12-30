@@ -1,0 +1,85 @@
+# Power Ranking
+
+Ranking de jogadores e times de futebol com um índice próprio, o **Power Rating**, calculado a partir de estatísticas coletadas e guardadas localmente.
+
+```
+API-Football → coleta → PostgreSQL → motor de cálculo → API REST → React
+```
+
+| Camada   | Tecnologia                                                         |
+| -------- | ------------------------------------------------------------------ |
+| Backend  | Java 25, Spring Boot 4, WebClient, JPA/Hibernate, Flyway, Maven    |
+| Banco    | PostgreSQL 17                                                      |
+| Frontend | React 19, TypeScript, Vite, TanStack Query, React Router, Recharts |
+| Testes   | JUnit, Mockito, Testcontainers, Vitest, Testing Library            |
+
+## Como executar
+
+Pré-requisito: Docker.
+
+1. Copie `.env.example` para `.env` e preencha `API_FOOTBALL_KEY`. Sem a chave, o app funciona só com a liga fictícia.
+2. Suba tudo:
+
+   ```powershell
+   docker compose up -d --build
+   ```
+
+3. Abra <http://localhost:3000>. A API responde em <http://localhost:8080/api>.
+
+As portas ficam restritas à sua máquina. A API ainda **não tem autenticação**, inclusive nas rotas que iniciam a coleta e cadastram fórmulas. Não a publique na internet antes de protegê-la.
+
+### Desenvolvimento
+
+Requer JDK 25 (com `JAVA_HOME` apontando para ele) e Node 22.12 ou superior.
+
+| Tarefa            | Pasta      | Comando                                 |
+| ----------------- | ---------- | --------------------------------------- |
+| Banco             | raiz       | `docker compose up -d database`         |
+| Backend           | `backend`  | `./mvnw spring-boot:run`                |
+| Frontend          | `frontend` | `npm install` e `npm run dev`           |
+| Testes (backend)  | `backend`  | `./mvnw test` (precisa do Docker ativo) |
+| Testes (frontend) | `frontend` | `npm test`                              |
+| Lint e formatação | `frontend` | `npm run lint` e `npm run format`       |
+
+Os testes nunca acessam a API externa nem consomem a cota.
+
+## Competições
+
+O app acompanha a temporada de 2024 das ligas nacionais dos dez países da CONMEBOL e das competições internacionais de CONMEBOL e FIFA. Há dois tipos de ranking:
+
+- **Ranking geral:** soma os números de cada jogador em todas as competições e ajusta o rating pela força delas.
+- **Ranking de cada liga:** compara apenas quem atua nela. Copas não têm ranking próprio, porque poucos jogadores somam minutos suficientes.
+
+| Grupo           | Competições                                                                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ligas nacionais | Argentina (Copa de la Liga e Liga Profesional), Bolívia, Brasil, Chile, Colômbia, Equador, Paraguai e Uruguai (Apertura e Clausura), Peru e Venezuela |
+| CONMEBOL        | Libertadores, Sul-Americana, Recopa e Copa América                                                                                                    |
+| FIFA            | Copa Intercontinental                                                                                                                                 |
+
+As Eliminatórias da Copa e o Mundial de Clubes de 2025 ficam de fora porque a API-Football os classifica nas temporadas 2026 e 2025, que o plano gratuito não cobre.
+
+Para acrescentar uma competição, inclua-a em `collection.targets`, no [application.yml](backend/src/main/resources/application.yml), e cadastre uma [versão da fórmula](docs/formula.md) com a força dela. Sem a força, ela é coletada, mas não conta no ranking geral.
+
+## Coleta de dados
+
+A coleta roda ao iniciar, todos os dias às 00:10 UTC (logo após a renovação da cota) e pelo botão do painel. Cada execução busca apenas o que falta.
+
+O plano gratuito da API-Football permite 100 requisições por dia, 10 por minuto, 3 páginas por consulta e temporadas de 2022 a 2024. Por isso, os dados chegam em três fases, e cada uma percorre todas as competições antes da seguinte:
+
+1. **Times e calendário** (3 requisições por competição).
+2. **Resumo dos elencos** (de 1 a 3 requisições por time). A competição entra no ranking assim que todos os seus times chegam, com o aviso "Dados parciais". O resumo da fonte pode omitir jogadores e repete os números de alguns atletas transferidos no time novo.
+3. **Partidas detalhadas** (1 requisição por jogo). Quando chegam, os totais são refeitos a partir delas.
+
+Paraguai, Venezuela, Clausura do Uruguai e Recopa não têm dados por partida na fonte em 2024 e permanecem com o resumo. O mesmo vale para uma competição com menos de 95% das partidas cobertas.
+
+Com o plano gratuito, as fases 1 e 2 levam cerca de 10 dias, e a fase 3, cerca de um mês. Em um plano pago, ajuste `min-request-interval` e `max-page` no `application.yml` para aproveitar os limites maiores.
+
+## Documentação
+
+- [Arquitetura e diferenças em relação à especificação](docs/arquitetura.md)
+- [Fórmula do Power Rating e como cadastrar outra versão](docs/formula.md)
+
+## Convenções
+
+- Versões seguem o [SemVer](https://semver.org/lang/pt-BR/) e ficam registradas no [CHANGELOG](CHANGELOG.md).
+- Commits seguem o [Conventional Commits](https://www.conventionalcommits.org/pt-br/), com os escopos `backend`, `frontend` e `docs`. Exemplo: `feat(backend): adiciona filtro por idade no ranking`.
