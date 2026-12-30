@@ -7,6 +7,7 @@ import br.com.powerranking.provider.ProviderException;
 import br.com.powerranking.provider.apifootball.ApiFootballDtos.FixtureItem;
 import br.com.powerranking.provider.apifootball.ApiFootballDtos.FixturePlayersItem;
 import br.com.powerranking.provider.apifootball.ApiFootballDtos.LeagueItem;
+import br.com.powerranking.provider.apifootball.ApiFootballDtos.LeagueSeason;
 import br.com.powerranking.provider.apifootball.ApiFootballDtos.PlayerItem;
 import br.com.powerranking.provider.apifootball.ApiFootballDtos.Profile;
 import br.com.powerranking.provider.apifootball.ApiFootballDtos.Statistics;
@@ -19,6 +20,8 @@ import br.com.powerranking.provider.model.PlayerSeasonData;
 import br.com.powerranking.provider.model.SeasonData;
 import br.com.powerranking.provider.model.TeamData;
 import br.com.powerranking.statistics.StatLine;
+import java.time.LocalDate;
+import java.time.Month;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -35,11 +38,17 @@ class ApiFootballMapper {
                 "Cup".equals(item.league().type()) ? CompetitionType.CUP : CompetitionType.LEAGUE,
                 item.country().name(),
                 item.league().logo(),
-                new SeasonData(
-                        String.valueOf(year),
-                        season.start(),
-                        season.end(),
-                        season.coverage().fixtures().playerStatistics()));
+                toSeason(year, season));
+    }
+
+    /** A fonte às vezes informa um fim anterior ao início. Nesse caso, vale o ano inteiro. */
+    private static SeasonData toSeason(int year, LeagueSeason season) {
+        boolean validDates = season.start() == null || season.end() == null || !season.end().isBefore(season.start());
+        return new SeasonData(
+                String.valueOf(year),
+                validDates ? season.start() : LocalDate.of(year, Month.JANUARY, 1),
+                validDates ? season.end() : LocalDate.of(year, Month.DECEMBER, 31),
+                season.coverage().fixtures().playerStatistics());
     }
 
     TeamData toTeam(TeamItem item) {
