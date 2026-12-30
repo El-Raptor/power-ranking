@@ -12,11 +12,13 @@ export interface CollectionSummary {
   nextCollectionAt: string | null;
 }
 
+export type TargetAvailability = 'AVAILABLE' | 'SOURCE_DISABLED' | 'SEASON_NOT_COVERED';
+
 export interface CollectionTarget {
   source: 'DEMO' | 'API_FOOTBALL';
   name: string;
   year: number;
-  enabled: boolean;
+  availability: TargetAvailability;
   /** Zero enquanto a lista de times não foi coletada. */
   teams: number;
   /** Zero enquanto o calendário não foi coletado. */

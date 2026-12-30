@@ -21,13 +21,24 @@ function progressOf(
   return total === 0 ? '–' : `${formatInteger(collected)} de ${formatInteger(total)}`;
 }
 
-function lastCollectionOf({ resources, enabled }: CollectionTarget): string {
+function lastCollectionOf({ resources, availability }: CollectionTarget): string {
   const dates = resources.flatMap(({ lastCollectedAt }) => lastCollectedAt ?? []).sort();
   const latest = dates.at(-1);
   if (latest) {
     return formatDateTime(latest);
   }
-  return enabled ? 'Aguardando coleta' : 'Fonte sem chave configurada';
+  return availability === 'AVAILABLE' ? 'Aguardando coleta' : 'Fonte sem chave configurada';
+}
+
+/** Fora do plano e sem dados: a linha ficaria sempre vazia, então vira um aviso abaixo da tabela. */
+function isOutOfReach({ availability, teams }: CollectionTarget): boolean {
+  return availability === 'SEASON_NOT_COVERED' && teams === 0;
+}
+
+function describeOutOfReach(targets: CollectionTarget[]): string {
+  const years = [...new Set(targets.map(({ year }) => year))].sort();
+  const noun = targets.length === 1 ? 'temporada' : 'temporadas';
+  return `Fora do plano atual da fonte: ${formatInteger(targets.length)} ${noun} de ${new Intl.ListFormat('pt-BR').format(years.map(String))}. A coleta começa quando o plano incluir esses anos.`;
 }
 
 /** Durante a coleta os rankings podem ser recalculados; ao terminar, qualquer dado pode ter mudado. */
@@ -59,7 +70,7 @@ export function CollectionPanel() {
       title="Coleta de dados"
       description={
         running
-          ? 'Coleta em andamento. O limite do plano gratuito é de 10 requisições por minuto.'
+          ? 'Coleta em andamento, no ritmo permitido pelo plano da fonte.'
           : 'Busca somente o que ainda falta, dentro da cota diária da fonte.'
       }
       action={
@@ -70,40 +81,50 @@ export function CollectionPanel() {
     >
       {start.error && <p role="alert">{start.error.message}</p>}
       <QueryView query={overview}>
-        {({ targets }) => (
-          <Table caption="Situação da coleta por competição">
-            <thead>
-              <tr>
-                <th>Competição</th>
-                <th data-numeric>Elencos</th>
-                <th data-numeric>Partidas</th>
-                <th data-numeric data-secondary>
-                  Falhas
-                </th>
-                <th data-secondary>Última coleta</th>
-              </tr>
-            </thead>
-            <tbody>
-              {targets.map((target) => (
-                <tr key={`${target.source}-${target.name}-${target.year}`}>
-                  <th scope="row">
-                    {target.name} {target.year}
-                  </th>
-                  <td data-numeric>{progressOf(target, 'PLAYERS', target.teams)}</td>
-                  <td data-numeric>
-                    {target.matchStatisticsAvailable
-                      ? progressOf(target, 'MATCH_STATISTICS', target.finishedMatches)
-                      : 'Sem dados na fonte'}
-                  </td>
-                  <td data-numeric data-secondary>
-                    {formatInteger(target.resources.reduce((sum, { failed }) => sum + failed, 0))}
-                  </td>
-                  <td data-secondary>{lastCollectionOf(target)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
+        {({ targets }) => {
+          const outOfReach = targets.filter(isOutOfReach);
+          return (
+            <>
+              <Table caption="Situação da coleta por competição">
+                <thead>
+                  <tr>
+                    <th>Competição</th>
+                    <th data-numeric>Elencos</th>
+                    <th data-numeric>Partidas</th>
+                    <th data-numeric data-secondary>
+                      Falhas
+                    </th>
+                    <th data-secondary>Última coleta</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {targets
+                    .filter((target) => !isOutOfReach(target))
+                    .map((target) => (
+                      <tr key={`${target.source}-${target.name}-${target.year}`}>
+                        <th scope="row">
+                          {target.name} {target.year}
+                        </th>
+                        <td data-numeric>{progressOf(target, 'PLAYERS', target.teams)}</td>
+                        <td data-numeric>
+                          {target.matchStatisticsAvailable
+                            ? progressOf(target, 'MATCH_STATISTICS', target.finishedMatches)
+                            : 'Sem dados na fonte'}
+                        </td>
+                        <td data-numeric data-secondary>
+                          {formatInteger(
+                            target.resources.reduce((sum, { failed }) => sum + failed, 0),
+                          )}
+                        </td>
+                        <td data-secondary>{lastCollectionOf(target)}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </Table>
+              {outOfReach.length > 0 && <p>{describeOutOfReach(outOfReach)}</p>}
+            </>
+          );
+        }}
       </QueryView>
     </Card>
   );
