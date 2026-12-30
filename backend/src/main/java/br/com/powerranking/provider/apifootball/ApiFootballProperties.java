@@ -10,8 +10,7 @@ record ApiFootballProperties(
         String apiKey,
         Duration connectTimeout,
         Duration responseTimeout,
-        Duration minRequestInterval,
-        int maxPage,
+        ApiFootballPlan plan,
         int dailyReserve,
         int maxRetries,
         Duration retryDelay) {

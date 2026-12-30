@@ -45,6 +45,21 @@ class ApiFootballProviderTest {
     }
 
     @Test
+    void replacesImpossibleSeasonDatesWithTheWholeYear() {
+        var competition = providerAnswering(ok("""
+                {"errors": [], "paging": {"current": 1, "total": 1}, "response": [{
+                  "league": {"id": 11, "name": "CONMEBOL Sudamericana", "type": "Cup", "logo": null},
+                  "country": {"name": "World"},
+                  "seasons": [{"year": 2026, "start": "2286-11-20", "end": "1970-01-01",
+                    "coverage": {"fixtures": {"events": true, "statistics_players": true}, "players": true}}]
+                }]}
+                """)).fetchCompetition(new SeasonKey(11, 2026));
+
+        assertThat(competition.season().startDate()).isEqualTo("2026-01-01");
+        assertThat(competition.season().endDate()).isEqualTo("2026-12-31");
+    }
+
+    @Test
     void readsEveryPageOfATeam() {
         var provider = providerAnswering(ok(playersPage(1, 2, 10)), ok(playersPage(2, 2, 11)));
 
@@ -118,6 +133,13 @@ class ApiFootballProviderTest {
     }
 
     @Test
+    void knowsWhichSeasonsThePlanIncludes() {
+        assertThat(providerAnswering().covers(new SeasonKey(71, 2024))).isTrue();
+        assertThat(providerAnswering().covers(new SeasonKey(71, 2025))).isFalse();
+        assertThat(ApiFootballPlan.PAID.covers(2026)).isTrue();
+    }
+
+    @Test
     void doesNotInsistWhenAccessIsDenied() {
         var provider = providerAnswering(status(HttpStatus.FORBIDDEN));
 
@@ -159,7 +181,7 @@ class ApiFootballProviderTest {
                 })
                 .build();
         var properties = new ApiFootballProperties(
-                URI.create("https://api.test"), "chave", Duration.ZERO, Duration.ZERO, Duration.ZERO, 3, 5, 3,
+                URI.create("https://api.test"), "chave", Duration.ZERO, Duration.ZERO, ApiFootballPlan.FREE, 5, 3,
                 Duration.ofMillis(1));
         var client = new ApiFootballClient(
                 webClient, new RequestThrottle(Duration.ZERO), new DailyQuota(5, Clock.systemUTC()), properties);

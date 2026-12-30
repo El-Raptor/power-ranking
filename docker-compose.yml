@@ -30,6 +30,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-powerranking}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-powerranking}
       API_FOOTBALL_KEY: ${API_FOOTBALL_KEY:-}
+      API_FOOTBALL_PLAN: ${API_FOOTBALL_PLAN:-FREE}
       DEMO_DATA_ENABLED: ${DEMO_DATA_ENABLED:-true}
     ports:
       - "127.0.0.1:8080:8080"

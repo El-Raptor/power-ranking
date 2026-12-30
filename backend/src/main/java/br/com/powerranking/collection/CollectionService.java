@@ -55,6 +55,7 @@ public class CollectionService {
     private List<Job> enabledJobs() {
         return properties.targets().stream()
                 .flatMap(target -> providers.find(target.source()).stream()
+                        .filter(provider -> provider.covers(target.seasonKey()))
                         .map(provider -> new Job(provider, target)))
                 .toList();
     }

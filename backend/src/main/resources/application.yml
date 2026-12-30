@@ -37,29 +37,32 @@ collection:
   # A cota diária da API-Football é renovada à 00:00 UTC.
   cron: "0 10 0 * * *"
   refresh-interval: 24h
-  # Cada etapa percorre todos os itens nesta ordem antes de a próxima etapa começar.
-  # O plano gratuito da API-Football cobre só as temporadas de 2022 a 2024. Por isso ficam de fora as
-  # Eliminatórias (competição 34, temporada 2026) e o Mundial de Clubes (competição 15, temporada 2025).
-  targets:
-    - {source: DEMO, competition: 1, season: 2024, name: "Liga Demo"}
-    - {source: API_FOOTBALL, competition: 71, season: 2024, name: "Brasil: Série A"}
-    - {source: API_FOOTBALL, competition: 1032, season: 2024, name: "Argentina: Copa de la Liga"}   # 1º semestre
-    - {source: API_FOOTBALL, competition: 128, season: 2024, name: "Argentina: Liga Profesional"}   # 2º semestre
-    - {source: API_FOOTBALL, competition: 239, season: 2024, name: "Colômbia: Primera A"}
-    - {source: API_FOOTBALL, competition: 242, season: 2024, name: "Equador: Liga Pro"}
-    - {source: API_FOOTBALL, competition: 268, season: 2024, name: "Uruguai: Apertura"}
-    - {source: API_FOOTBALL, competition: 270, season: 2024, name: "Uruguai: Clausura"}
-    - {source: API_FOOTBALL, competition: 250, season: 2024, name: "Paraguai: Apertura"}
-    - {source: API_FOOTBALL, competition: 252, season: 2024, name: "Paraguai: Clausura"}
-    - {source: API_FOOTBALL, competition: 265, season: 2024, name: "Chile: Primera División"}
-    - {source: API_FOOTBALL, competition: 281, season: 2024, name: "Peru: Liga 1"}
-    - {source: API_FOOTBALL, competition: 344, season: 2024, name: "Bolívia: División Profesional"}
-    - {source: API_FOOTBALL, competition: 299, season: 2024, name: "Venezuela: Liga FUTVE"}
-    - {source: API_FOOTBALL, competition: 13, season: 2024, name: "CONMEBOL: Libertadores"}
-    - {source: API_FOOTBALL, competition: 11, season: 2024, name: "CONMEBOL: Sul-Americana"}
-    - {source: API_FOOTBALL, competition: 541, season: 2024, name: "CONMEBOL: Recopa"}
-    - {source: API_FOOTBALL, competition: 9, season: 2024, name: "CONMEBOL: Copa América"}
-    - {source: API_FOOTBALL, competition: 1168, season: 2024, name: "FIFA: Copa Intercontinental"}
+  # Cada temporada é coletada e guardada à parte: incluir um ano não altera os anteriores. As mais
+  # recentes vêm primeiro e, em cada etapa, as competições seguem a ordem desta lista.
+  # As Eliminatórias (competição 34) ficam de fora: a fonte as registra como temporada 2026, mas os
+  # jogos são de 2023 a 2025 e contariam no ano errado.
+  competitions:
+    - {source: DEMO, id: 1, seasons: [2024], name: "Liga Demo"}
+    - {source: API_FOOTBALL, id: 71, seasons: [2024, 2025, 2026], name: "Brasil: Série A"}
+    - {source: API_FOOTBALL, id: 1032, seasons: [2024], name: "Argentina: Copa de la Liga"}
+    - {source: API_FOOTBALL, id: 128, seasons: [2024, 2025, 2026], name: "Argentina: Liga Profesional"}
+    - {source: API_FOOTBALL, id: 239, seasons: [2024, 2025, 2026], name: "Colômbia: Primera A"}
+    - {source: API_FOOTBALL, id: 242, seasons: [2024, 2025, 2026], name: "Equador: Liga Pro"}
+    - {source: API_FOOTBALL, id: 268, seasons: [2024, 2025, 2026], name: "Uruguai: Primera División"}
+    - {source: API_FOOTBALL, id: 270, seasons: [2024, 2025], name: "Uruguai: Clausura"}
+    - {source: API_FOOTBALL, id: 250, seasons: [2024, 2025, 2026], name: "Paraguai: Apertura"}
+    - {source: API_FOOTBALL, id: 252, seasons: [2024, 2025, 2026], name: "Paraguai: Clausura"}
+    - {source: API_FOOTBALL, id: 265, seasons: [2024, 2025, 2026], name: "Chile: Primera División"}
+    - {source: API_FOOTBALL, id: 281, seasons: [2024, 2025, 2026], name: "Peru: Liga 1"}
+    - {source: API_FOOTBALL, id: 344, seasons: [2024, 2025, 2026], name: "Bolívia: División Profesional"}
+    - {source: API_FOOTBALL, id: 299, seasons: [2024, 2025, 2026], name: "Venezuela: Liga FUTVE"}
+    - {source: API_FOOTBALL, id: 13, seasons: [2024, 2025, 2026], name: "CONMEBOL: Libertadores"}
+    - {source: API_FOOTBALL, id: 11, seasons: [2024, 2025, 2026], name: "CONMEBOL: Sul-Americana"}
+    - {source: API_FOOTBALL, id: 541, seasons: [2024, 2025, 2026], name: "CONMEBOL: Recopa"}
+    - {source: API_FOOTBALL, id: 9, seasons: [2024], name: "CONMEBOL: Copa América"}
+    - {source: API_FOOTBALL, id: 1168, seasons: [2024, 2025, 2026], name: "FIFA: Copa Intercontinental"}
+    - {source: API_FOOTBALL, id: 15, seasons: [2025], name: "FIFA: Mundial de Clubes"}
+    - {source: API_FOOTBALL, id: 1, seasons: [2026], name: "FIFA: Copa do Mundo"}
 
 providers:
   demo:
@@ -69,8 +72,7 @@ providers:
     api-key: ${API_FOOTBALL_KEY:}
     connect-timeout: 5s
     response-timeout: 20s
-    min-request-interval: 6500ms   # plano gratuito: 10 requisições por minuto
-    max-page: 3                    # plano gratuito: no máximo 3 páginas por consulta
-    daily-reserve: 5               # requisições que o coletor nunca consome
+    plan: ${API_FOOTBALL_PLAN:FREE}   # FREE ou PAID; define temporadas, ritmo e páginas
+    daily-reserve: 5                  # requisições que o coletor nunca consome
     max-retries: 3
     retry-delay: 5s

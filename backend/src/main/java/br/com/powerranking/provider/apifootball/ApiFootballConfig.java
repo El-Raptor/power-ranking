@@ -28,7 +28,7 @@ class ApiFootballConfig {
                 .build();
         var client = new ApiFootballClient(
                 webClient,
-                new RequestThrottle(properties.minRequestInterval()),
+                new RequestThrottle(properties.plan().requestInterval()),
                 new DailyQuota(properties.dailyReserve(), clock),
                 properties);
         return new ApiFootballProvider(client, new ApiFootballMapper());

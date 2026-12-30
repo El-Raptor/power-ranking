@@ -54,6 +54,11 @@ class ApiFootballProvider implements FootballDataProvider {
     }
 
     @Override
+    public boolean covers(SeasonKey season) {
+        return client.plan().covers(season.year());
+    }
+
+    @Override
     public CompetitionData fetchCompetition(SeasonKey season) {
         return client.get("/leagues", Map.of("id", season.competitionExternalId()), LEAGUES).response().stream()
                 .findFirst()
@@ -80,7 +85,7 @@ class ApiFootballProvider implements FootballDataProvider {
     public List<PlayerSeasonData> fetchPlayers(SeasonKey season, long teamExternalId) {
         var players = new ArrayList<PlayerSeasonData>();
         int totalPages = 1;
-        for (int page = 1; page <= Math.min(totalPages, client.maxPage()); page++) {
+        for (int page = 1; page <= Math.min(totalPages, client.plan().maxPage()); page++) {
             var envelope = client.get("/players", Map.of(
                     "league", season.competitionExternalId(),
                     "season", season.year(),
@@ -92,10 +97,10 @@ class ApiFootballProvider implements FootballDataProvider {
                     .flatMap(Optional::stream)
                     .forEach(players::add);
         }
-        if (totalPages > client.maxPage()) {
+        if (totalPages > client.plan().maxPage()) {
             log.warn("Resumo incompleto do time {}: {} páginas, mas o plano permite {}. "
                             + "As partidas detalhadas completam os jogadores faltantes.",
-                    teamExternalId, totalPages, client.maxPage());
+                    teamExternalId, totalPages, client.plan().maxPage());
         }
         return players;
     }

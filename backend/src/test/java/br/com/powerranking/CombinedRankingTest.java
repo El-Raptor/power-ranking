@@ -90,6 +90,7 @@ class CombinedRankingTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    private int combinedCompetition;
     private int combinedSeason;
 
     @BeforeEach
@@ -97,7 +98,9 @@ class CombinedRankingTest {
         collection.collectAll();
         List<Integer> combined = read("/api/competitions", "$[?(@.type == 'COMBINED')].id");
         assertThat(combined).hasSize(1);
-        combinedSeason = read("/api/competitions/%d/seasons".formatted(combined.getFirst()), "$[0].id");
+        combinedCompetition = combined.getFirst();
+        List<Integer> seasons = read(seasonsUrl(), "$[?(@.year == 2024)].id");
+        combinedSeason = seasons.getFirst();
     }
 
     @Test
@@ -105,6 +108,17 @@ class CombinedRankingTest {
         // 1000 minutos na liga e 300 na Libertadores para quem joga no time 1; só a liga para o time 2.
         assertThat(minutesOf("Jogador 101")).containsExactly(1300);
         assertThat(minutesOf("Jogador 201")).containsExactly(1000);
+    }
+
+    @Test
+    void keepsEachYearApart() throws Exception {
+        List<Integer> years = read(seasonsUrl(), "$[*].year");
+        assertThat(years).containsExactly(2025, 2024);
+
+        List<Integer> recent = read(seasonsUrl(), "$[?(@.year == 2025)].id");
+        mvc.perform(get("/api/rankings").param("seasonId", "" + recent.getFirst()).param("name", "Jogador 101"))
+                .andExpect(jsonPath("$.page.items[0].minutes").value(1300));
+        assertThat(minutesOf("Jogador 101")).containsExactly(1300);
     }
 
     @Test
@@ -159,6 +173,10 @@ class CombinedRankingTest {
         assertThat(count("rating_run")).isEqualTo(before);
     }
 
+    private String seasonsUrl() {
+        return "/api/competitions/%d/seasons".formatted(combinedCompetition);
+    }
+
     private List<Integer> minutesOf(String player) throws Exception {
         return read(rankingUrl(player), "$.page.items[*].minutes");
     }
@@ -191,12 +209,18 @@ class CombinedRankingTest {
         }
 
         @Override
+        public boolean covers(SeasonKey season) {
+            return season.year() <= 2025;
+        }
+
+        @Override
         public CompetitionData fetchCompetition(SeasonKey season) {
             long id = season.competitionExternalId();
             if (!TEAMS.containsKey(id)) {
                 throw new ProviderException("Competição fora da simulação");
             }
-            var dates = new SeasonData("2024", LocalDate.of(2024, 1, 1), LocalDate.of(2024, 12, 31), false);
+            int year = season.year();
+            var dates = new SeasonData("" + year, LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31), false);
             var type = id == LIBERTADORES ? CompetitionType.CUP : CompetitionType.LEAGUE;
             return new CompetitionData("Competição " + id, type, null, null, dates);
         }
@@ -212,7 +236,7 @@ class CombinedRankingTest {
         public List<MatchData> fetchMatches(SeasonKey season) {
             var teams = TEAMS.get(season.competitionExternalId());
             return List.of(new MatchData(
-                    season.competitionExternalId(), "1", Instant.EPOCH, MatchStatus.FINISHED,
+                    season.year() * 1000L + season.competitionExternalId(), "1", Instant.EPOCH, MatchStatus.FINISHED,
                     teams.get(0), teams.get(1), 1, 1));
         }
 

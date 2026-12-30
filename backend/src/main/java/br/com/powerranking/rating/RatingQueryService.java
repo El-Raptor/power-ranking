@@ -1,5 +1,6 @@
 package br.com.powerranking.rating;
 
+import br.com.powerranking.collection.TrackedSeasons;
 import br.com.powerranking.infrastructure.error.ResourceNotFoundException;
 import br.com.powerranking.infrastructure.web.PageResponse;
 import br.com.powerranking.player.PlayerRepository;
@@ -34,12 +35,17 @@ class RatingQueryService {
     private final RatingRunRepository runs;
     private final PlayerPowerRatingRepository ratings;
     private final PlayerRepository players;
+    private final TrackedSeasons tracked;
 
     RatingQueryService(
-            RatingRunRepository runs, PlayerPowerRatingRepository ratings, PlayerRepository players) {
+            RatingRunRepository runs,
+            PlayerPowerRatingRepository ratings,
+            PlayerRepository players,
+            TrackedSeasons tracked) {
         this.runs = runs;
         this.ratings = ratings;
         this.players = players;
+        this.tracked = tracked;
     }
 
     PlayerRanking rankPlayers(Long seasonId, String formulaVersion, RankingFilter filter, int page, int size) {
@@ -60,10 +66,12 @@ class RatingQueryService {
         return new TeamRanking(RunInfo.from(run), entries);
     }
 
-    /** Competições previstas na fórmula, separando as que já entraram no cálculo das que faltam coletar. */
+    /** Competições da fórmula disputadas no ano, separando as que já entraram no cálculo das que faltam coletar. */
     List<CompetitionCoverage> listCompetitions(Long seasonId) {
         var run = latestRun(seasonId, null);
         return run.getFormula().getParameters().competitions().stream()
+                .filter(competition -> tracked.includes(
+                        competition.source(), competition.externalId(), run.getSeason().getYear()))
                 .map(competition -> CompetitionCoverage.from(competition, run))
                 .toList();
     }

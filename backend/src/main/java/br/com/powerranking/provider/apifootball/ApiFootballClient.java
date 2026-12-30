@@ -32,14 +32,14 @@ class ApiFootballClient {
     private final RequestThrottle throttle;
     private final DailyQuota quota;
     private final RetryTemplate retry;
-    private final int maxPage;
+    private final ApiFootballPlan plan;
 
     ApiFootballClient(
             WebClient webClient, RequestThrottle throttle, DailyQuota quota, ApiFootballProperties properties) {
         this.webClient = webClient;
         this.throttle = throttle;
         this.quota = quota;
-        this.maxPage = properties.maxPage();
+        this.plan = properties.plan();
         this.retry = new RetryTemplate(RetryPolicy.builder()
                 .includes(TransientProviderException.class)
                 .maxRetries(properties.maxRetries())
@@ -48,8 +48,8 @@ class ApiFootballClient {
                 .build());
     }
 
-    int maxPage() {
-        return maxPage;
+    ApiFootballPlan plan() {
+        return plan;
     }
 
     <T> Envelope<T> get(

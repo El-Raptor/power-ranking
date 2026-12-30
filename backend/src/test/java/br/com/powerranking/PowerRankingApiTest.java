@@ -137,7 +137,7 @@ class PowerRankingApiTest {
         int playerId = read("/api/rankings?seasonId=" + seasonId, "$.page.items[0].player.id");
         double original = read("/api/players/%d/rating".formatted(playerId), "$.rating");
         String parameters = jdbc.queryForObject(
-                "select parameters_json::text from rating_formula where version = '0.2.0'", String.class);
+                "select parameters_json::text from rating_formula where version = '0.3.0'", String.class);
         var newVersion = parameters.replace("\"scale\": 100", "\"scale\": 10");
 
         try {
@@ -149,7 +149,7 @@ class PowerRankingApiTest {
                     .andExpect(jsonPath("$.run.formulaVersion").value("9.9.9"))
                     .andExpect(jsonPath("$.rating").value(closeTo(original / 10, 0.01)));
             mvc.perform(get("/api/players/{id}/rating/history", playerId)).andExpect(jsonPath("$", hasSize(3)));
-            mvc.perform(get("/api/rankings").param("seasonId", "" + seasonId).param("formulaVersion", "0.2.0"))
+            mvc.perform(get("/api/rankings").param("seasonId", "" + seasonId).param("formulaVersion", "0.3.0"))
                     .andExpect(jsonPath("$.page.items[0].rating").value(original));
         } finally {
             restoreOriginalFormula();
@@ -173,9 +173,9 @@ class PowerRankingApiTest {
     void reportsCollectionProgress() throws Exception {
         mvc.perform(get("/api/collections"))
                 .andExpect(jsonPath("$.running").value(false))
-                .andExpect(jsonPath("$.targets[0].resources[?(@.resource == 'PLAYERS')].collected").value(12))
-                .andExpect(jsonPath("$.targets[0].teams").value(12))
-                .andExpect(jsonPath("$.targets[1].enabled").value(false));
+                .andExpect(jsonPath("$.targets[?(@.source == 'DEMO')].resources[?(@.resource == 'PLAYERS')].collected").value(12))
+                .andExpect(jsonPath("$.targets[?(@.source == 'DEMO')].teams").value(12))
+                .andExpect(jsonPath("$.targets[0].availability").value("SOURCE_DISABLED"));
     }
 
     private ResultActions registerFormula(String version, String parameters)
@@ -193,7 +193,7 @@ class PowerRankingApiTest {
         jdbc.update("delete from rating_run_season where run_id in (" + runs + ")");
         jdbc.update("delete from rating_run where id in (" + runs + ")");
         jdbc.update("delete from rating_formula where version = '9.9.9'");
-        jdbc.update("update rating_formula set active = true where version = '0.2.0'");
+        jdbc.update("update rating_formula set active = true where version = '0.3.0'");
     }
 
     private Integer count(String table) {

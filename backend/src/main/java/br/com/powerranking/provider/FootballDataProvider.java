@@ -17,6 +17,11 @@ public interface FootballDataProvider {
 
     DataSource source();
 
+    /** Falso quando o acesso contratado não inclui a temporada. Evita gastar cota com recusas certas. */
+    default boolean covers(SeasonKey season) {
+        return true;
+    }
+
     CompetitionData fetchCompetition(SeasonKey season);
 
     List<TeamData> fetchTeams(SeasonKey season);

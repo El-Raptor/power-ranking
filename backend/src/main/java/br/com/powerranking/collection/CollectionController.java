@@ -26,7 +26,7 @@ class CollectionController {
 
     /** Totais zerados significam que a lista de times ou o calendário ainda não foi coletado. */
     record TargetStatus(
-            DataSource source, String name, int year, boolean enabled, long teams, long finishedMatches,
+            DataSource source, String name, int year, TargetAvailability availability, long teams, long finishedMatches,
             boolean matchStatisticsAvailable, List<CollectionSummary> resources) {
     }
 
@@ -67,6 +67,14 @@ class CollectionController {
         }
     }
 
+    private TargetAvailability availabilityOf(CollectionTarget target) {
+        return providers.find(target.source())
+                .map(provider -> provider.covers(target.seasonKey())
+                        ? TargetAvailability.AVAILABLE
+                        : TargetAvailability.SEASON_NOT_COVERED)
+                .orElse(TargetAvailability.SOURCE_DISABLED);
+    }
+
     private TargetStatus statusOf(CollectionTarget target) {
         var season = seasons.findByCompetitionSourceAndCompetitionExternalIdAndYear(
                 target.source(), target.competition(), target.season());
@@ -74,7 +82,7 @@ class CollectionController {
                 target.source(),
                 target.name(),
                 target.season(),
-                providers.find(target.source()).isPresent(),
+                availabilityOf(target),
                 season.map(found -> seasons.countTeams(found.getId())).orElse(0L),
                 season.map(found -> matches.countBySeasonIdAndStatus(found.getId(), MatchStatus.FINISHED)).orElse(0L),
                 season.map(Season::isMatchStatisticsAvailable).orElse(true),
