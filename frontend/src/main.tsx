@@ -13,6 +13,9 @@ if (!container) {
   throw new Error('Elemento #root não encontrado');
 }
 
+// Uma aba aberta antes de uma atualização pede arquivos que não existem mais: recarregar resolve.
+window.addEventListener('vite:preloadError', () => window.location.reload());
+
 createRoot(container).render(
   <StrictMode>
     <App />
