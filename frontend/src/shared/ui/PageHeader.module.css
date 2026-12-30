@@ -1,0 +1,8 @@
+.header {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.details {
+  color: var(--ink-muted);
+}

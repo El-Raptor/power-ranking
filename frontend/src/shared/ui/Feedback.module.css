@@ -1,0 +1,14 @@
+.message {
+  padding: 2rem 1rem;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.title {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.retry {
+  margin-top: 1rem;
+}
