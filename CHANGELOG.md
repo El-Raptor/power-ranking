@@ -4,6 +4,25 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [0.2.0] - 2026-12-30
+
+### Adicionado
+
+- Escudos dos times e fotos dos jogadores servidos pelo próprio app, com cache local.
+- Temporadas de 2025 e 2026, com o Mundial de Clubes e a Copa do Mundo. A coleta delas exige um plano pago da API-Football.
+- Variável `API_FOOTBALL_PLAN`, que define temporadas, ritmo e páginas permitidas.
+- Fórmula 0.3.0, com as forças do Mundial de Clubes e da Copa do Mundo.
+
+### Alterado
+
+- A coleta começa pelas temporadas mais recentes e não consulta as que o plano não cobre.
+- `GET /api/collections` informa `availability` no lugar de `enabled`.
+
+### Corrigido
+
+- Abas abertas antes de uma atualização são recarregadas em vez de falhar ao trocar de página.
+- Datas de temporada impossíveis informadas pela fonte são substituídas pelo ano inteiro.
+
 ## [0.1.0] - 2026-12-30
 
 ### Adicionado

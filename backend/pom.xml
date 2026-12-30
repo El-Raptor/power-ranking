@@ -13,7 +13,7 @@
 
     <groupId>br.com.powerranking</groupId>
     <artifactId>power-ranking-api</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
     <name>power-ranking-api</name>
     <description>Power Ranking de jogadores e times de futebol</description>
 
