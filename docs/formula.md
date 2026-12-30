@@ -1,6 +1,6 @@
 # Fórmula do Power Rating
 
-> Os pesos da versão **0.2.0 são provisórios**. Foram escolhidos para validar o sistema, porque os valores originais ainda não foram transcritos (seção 10 da especificação). As forças das competições também são estimativas, e não um índice oficial.
+> Os pesos da versão **0.3.0 são provisórios**. Foram escolhidos para validar o sistema, porque os valores originais ainda não foram transcritos (seção 10 da especificação). As forças das competições também são estimativas, e não um índice oficial.
 
 ## Como funciona
 
@@ -48,7 +48,7 @@ A força média é ponderada pelos minutos do jogador em cada competição. Quem
 - Cada execução guarda quais competições considerou e com que força, e cada rating guarda o ajuste aplicado.
 - No ranking de times entram apenas os que disputam uma das ligas nacionais. Seleções e convidados de copas ficam de fora.
 
-Os pesos completos aparecem na página Fórmula do app e nas migrações [V2](../backend/src/main/resources/db/migration/V2__seed_provisional_formula.sql) e [V5](../backend/src/main/resources/db/migration/V5__seed_competition_strengths.sql).
+Os pesos completos aparecem na página Fórmula do app e nas migrações [V2](../backend/src/main/resources/db/migration/V2__seed_provisional_formula.sql), [V5](../backend/src/main/resources/db/migration/V5__seed_competition_strengths.sql) e [V6](../backend/src/main/resources/db/migration/V6__seed_recent_international_competitions.sql).
 
 ## Como cadastrar uma nova versão
 

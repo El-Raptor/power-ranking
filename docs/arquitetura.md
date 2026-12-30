@@ -15,6 +15,10 @@ O backend é um monólito modular. Cada pacote em `br.com.powerranking` correspo
 
 O frontend é organizado por funcionalidade em `src/features`. O código reutilizável fica em `src/shared`, e as rotas e o layout, em `src/app`.
 
+## Imagens
+
+Escudos e fotos passam por `/media`, no nginx do frontend, que busca cada arquivo na fonte uma vez e o guarda em um volume. A chave é o id da fonte, o que dispensa casar nomes de times. O caminho aceita só imagens de times, jogadores e competições, para não virar um proxy aberto.
+
 ## Pontos de extensão
 
 - **Nova fonte de dados:** implemente `FootballDataProvider` e adicione um valor em `DataSource`. Coleta, cálculo e telas não mudam.
@@ -35,7 +39,7 @@ O ranking geral de um ano é uma temporada comum de uma competição do tipo `CO
 | Atributos coletados em `player_attribute_snapshot` | Atributos calculados e gravados em `player_rating_component` | A API-Football não oferece os cinco atributos. Cada cálculo é preservado, então o histórico se mantém      |
 | `team_player` com `valid_from` e `valid_to`        | Uma linha por jogador, time e temporada nas estatísticas     | A fonte não informa as datas nessas consultas. Transferências criam linhas novas, sem apagar as anteriores |
 | Só jogadores                                       | Jogadores e times                                            | Definido no início do projeto                                                                              |
-| 24 competições da seção 18, temporada 2026         | 18 competições de 2024: ligas nacionais, CONMEBOL e FIFA     | O plano gratuito da API-Football não cobre 2026. As copas nacionais ainda não foram incluídas              |
+| 24 competições da seção 18, temporada 2026         | 20 competições de 2024 a 2026: ligas, CONMEBOL e FIFA        | A coleta de 2025 e 2026 depende de um plano pago. As copas nacionais ainda não foram incluídas             |
 | ContextScore com força da competição (opcional)    | Multiplicador do rating, em `competition_factor`             | Com 10% do peso, o contexto quase não diferenciaria as ligas. O valor continua gravado em separado         |
 | Teste de carga                                     | Não implementado                                             | Previsto para uma etapa futura                                                                             |
 | Pé preferido do jogador                            | Não coletado                                                 | Não aparece nas consultas utilizadas                                                                       |

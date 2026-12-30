@@ -45,7 +45,7 @@ Os testes nunca acessam a API externa nem consomem a cota.
 
 ## Competições
 
-O app acompanha a temporada de 2024 das ligas nacionais dos dez países da CONMEBOL e das competições internacionais de CONMEBOL e FIFA. Há dois tipos de ranking:
+O app acompanha as ligas nacionais dos dez países da CONMEBOL e das competições internacionais de CONMEBOL e FIFA. Há dois tipos de ranking:
 
 - **Ranking geral:** soma os números de cada jogador em todas as competições e ajusta o rating pela força delas.
 - **Ranking de cada liga:** compara apenas quem atua nela. Copas não têm ranking próprio, porque poucos jogadores somam minutos suficientes.
@@ -53,12 +53,16 @@ O app acompanha a temporada de 2024 das ligas nacionais dos dez países da CONME
 | Grupo           | Competições                                                                                                                                           |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Ligas nacionais | Argentina (Copa de la Liga e Liga Profesional), Bolívia, Brasil, Chile, Colômbia, Equador, Paraguai e Uruguai (Apertura e Clausura), Peru e Venezuela |
-| CONMEBOL        | Libertadores, Sul-Americana, Recopa e Copa América                                                                                                    |
-| FIFA            | Copa Intercontinental                                                                                                                                 |
+| CONMEBOL        | Libertadores, Sul-Americana, Recopa e Copa América (2024)                                                                                             |
+| FIFA            | Copa Intercontinental, Mundial de Clubes (2025) e Copa do Mundo (2026)                                                                                |
 
-As Eliminatórias da Copa e o Mundial de Clubes de 2025 ficam de fora porque a API-Football os classifica nas temporadas 2026 e 2025, que o plano gratuito não cobre.
+Estão configurados os anos de 2024, 2025 e 2026. Cada ano é uma temporada à parte: coletar um novo **acrescenta** dados e não altera os anteriores. O ano é escolhido no topo da página e aparece ali assim que tiver ranking.
 
-Para acrescentar uma competição, inclua-a em `collection.targets`, no [application.yml](backend/src/main/resources/application.yml), e cadastre uma [versão da fórmula](docs/formula.md) com a força dela. Sem a força, ela é coletada, mas não conta no ranking geral.
+O plano gratuito da API-Football só dá acesso a 2022–2024. Para coletar 2025 e 2026, assine um plano pago no [painel da API-Football](https://dashboard.api-football.com), defina `API_FOOTBALL_PLAN=PAID` no `.env` e rode `docker compose up -d`.
+
+As Eliminatórias da Copa ficam de fora: a fonte as registra na temporada 2026, mas os jogos são de 2023 a 2025 e contariam no ano errado.
+
+Para acrescentar uma competição, inclua-a em `collection.competitions`, no [application.yml](backend/src/main/resources/application.yml), e cadastre uma [versão da fórmula](docs/formula.md) com a força dela. Sem a força, ela é coletada, mas não conta no ranking geral.
 
 ## Coleta de dados
 
@@ -72,7 +76,13 @@ O plano gratuito da API-Football permite 100 requisições por dia, 10 por minut
 
 Paraguai, Venezuela, Clausura do Uruguai e Recopa não têm dados por partida na fonte em 2024 e permanecem com o resumo. O mesmo vale para uma competição com menos de 95% das partidas cobertas.
 
-Com o plano gratuito, as fases 1 e 2 levam cerca de 10 dias, e a fase 3, cerca de um mês. Em um plano pago, ajuste `min-request-interval` e `max-page` no `application.yml` para aproveitar os limites maiores.
+Com o plano gratuito, as fases 1 e 2 levam cerca de 10 dias, e a fase 3, cerca de um mês. Com `API_FOOTBALL_PLAN=PAID`, o ritmo e o número de páginas aumentam sozinhos.
+
+## Escudos e fotos
+
+As imagens vêm da API-Football pelo id do time ou do jogador e não gastam a cota diária. O nginx do frontend baixa cada uma no primeiro uso e a guarda no volume `media-cache`, então elas não ocupam o repositório. Sem imagem, o app mostra as iniciais.
+
+Os escudos são marcas dos clubes. Verifique os direitos de uso antes de publicar o app.
 
 ## Documentação
 
