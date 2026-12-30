@@ -5,6 +5,7 @@ import { Card } from '@/shared/ui/Card';
 import { QueryView } from '@/shared/ui/QueryView';
 import { ScoreBar } from '@/shared/ui/ScoreBar';
 import { Table } from '@/shared/ui/Table';
+import { TeamLabel } from '@/shared/ui/TeamLabel';
 
 export function RatingHistoryCard({ playerId }: { playerId: number }) {
   const history = useQuery(ratingHistoryQuery(playerId));
@@ -31,7 +32,9 @@ export function RatingHistoryCard({ playerId }: { playerId: number }) {
                   <th scope="row">
                     {season.competition} {season.year}
                   </th>
-                  <td>{team.name}</td>
+                  <td>
+                    <TeamLabel team={team} />
+                  </td>
                   <td>{run.formulaVersion}</td>
                   <td>{formatDateTime(run.calculatedAt)}</td>
                   <td>

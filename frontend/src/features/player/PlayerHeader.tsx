@@ -6,6 +6,7 @@ import { ageFrom, formatInteger, formatRating } from '@/shared/lib/format';
 import { POSITION_LABELS } from '@/shared/lib/position';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Badge } from '@/shared/ui/Badge';
+import { TeamLabel } from '@/shared/ui/TeamLabel';
 import styles from './PlayerHeader.module.css';
 
 interface PlayerHeaderProps {
@@ -16,7 +17,6 @@ interface PlayerHeaderProps {
 export function PlayerHeader({ player, rating }: PlayerHeaderProps) {
   const position = rating?.position ?? player.position;
   const details = [
-    rating?.team.name,
     position && POSITION_LABELS[position],
     player.birthDate && `${ageFrom(player.birthDate)} anos`,
     player.heightCm && `${player.heightCm} cm`,
@@ -28,6 +28,7 @@ export function PlayerHeader({ player, rating }: PlayerHeaderProps) {
       <Avatar name={player.name} imageUrl={player.photoUrl} size="large" />
       <div className={styles.identity}>
         <h1>{player.name}</h1>
+        {rating && <TeamLabel team={rating.team} />}
         <p>{details.join(', ')}</p>
         {rating && <FormulaNote run={rating.run} />}
         <Link to={`/comparar?a=${player.id}`}>Comparar com outro jogador</Link>

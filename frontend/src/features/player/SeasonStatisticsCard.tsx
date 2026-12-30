@@ -3,6 +3,7 @@ import { formatDecimal, formatInteger } from '@/shared/lib/format';
 import { Card } from '@/shared/ui/Card';
 import { QueryView } from '@/shared/ui/QueryView';
 import { Table } from '@/shared/ui/Table';
+import { TeamLabel } from '@/shared/ui/TeamLabel';
 import { seasonStatisticsQuery, type SeasonStatistics, type StatLine } from './api';
 
 const COLUMNS: { label: string; field: keyof StatLine }[] = [
@@ -55,7 +56,9 @@ export function SeasonStatisticsCard({ playerId, seasonId }: SeasonStatisticsCar
               <tbody>
                 {rows.map(({ competition, team, appearances, stats }) => (
                   <tr key={`${competition}-${team.id}`}>
-                    <th scope="row">{team.name}</th>
+                    <th scope="row">
+                      <TeamLabel team={team} />
+                    </th>
                     <td>{competition}</td>
                     <td data-numeric>{appearances}</td>
                     {columns.map(({ label, field }) => {

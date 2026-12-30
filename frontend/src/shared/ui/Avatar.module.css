@@ -5,6 +5,12 @@
   place-items: center;
 }
 
+.inline {
+  width: 1.125rem;
+  height: 1.125rem;
+  font-size: 0.5rem;
+}
+
 .small {
   width: 2rem;
   height: 2rem;

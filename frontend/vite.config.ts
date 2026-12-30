@@ -10,6 +10,11 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': 'http://localhost:8080',
+      '/media': {
+        target: 'https://media.api-sports.io',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/media/, ''),
+      },
     },
   },
   test: {
