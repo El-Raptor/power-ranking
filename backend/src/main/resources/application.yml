@@ -1,0 +1,76 @@
+spring:
+  application:
+    name: power-ranking-api
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5434/powerranking}
+    username: ${POSTGRES_USER:powerranking}
+    password: ${POSTGRES_PASSWORD:powerranking}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.batch_size: 100
+      hibernate.default_batch_fetch_size: 100
+      hibernate.jdbc.time_zone: UTC
+  jackson:
+    default-property-inclusion: always
+  mvc:
+    problemdetails:
+      enabled: true
+  http:
+    codecs:
+      max-in-memory-size: 8MB
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+collection:
+  run-on-startup: true
+  # A cota diária da API-Football é renovada à 00:00 UTC.
+  cron: "0 10 0 * * *"
+  refresh-interval: 24h
+  # Cada etapa percorre todos os itens nesta ordem antes de a próxima etapa começar.
+  # O plano gratuito da API-Football cobre só as temporadas de 2022 a 2024. Por isso ficam de fora as
+  # Eliminatórias (competição 34, temporada 2026) e o Mundial de Clubes (competição 15, temporada 2025).
+  targets:
+    - {source: DEMO, competition: 1, season: 2024, name: "Liga Demo"}
+    - {source: API_FOOTBALL, competition: 71, season: 2024, name: "Brasil: Série A"}
+    - {source: API_FOOTBALL, competition: 1032, season: 2024, name: "Argentina: Copa de la Liga"}   # 1º semestre
+    - {source: API_FOOTBALL, competition: 128, season: 2024, name: "Argentina: Liga Profesional"}   # 2º semestre
+    - {source: API_FOOTBALL, competition: 239, season: 2024, name: "Colômbia: Primera A"}
+    - {source: API_FOOTBALL, competition: 242, season: 2024, name: "Equador: Liga Pro"}
+    - {source: API_FOOTBALL, competition: 268, season: 2024, name: "Uruguai: Apertura"}
+    - {source: API_FOOTBALL, competition: 270, season: 2024, name: "Uruguai: Clausura"}
+    - {source: API_FOOTBALL, competition: 250, season: 2024, name: "Paraguai: Apertura"}
+    - {source: API_FOOTBALL, competition: 252, season: 2024, name: "Paraguai: Clausura"}
+    - {source: API_FOOTBALL, competition: 265, season: 2024, name: "Chile: Primera División"}
+    - {source: API_FOOTBALL, competition: 281, season: 2024, name: "Peru: Liga 1"}
+    - {source: API_FOOTBALL, competition: 344, season: 2024, name: "Bolívia: División Profesional"}
+    - {source: API_FOOTBALL, competition: 299, season: 2024, name: "Venezuela: Liga FUTVE"}
+    - {source: API_FOOTBALL, competition: 13, season: 2024, name: "CONMEBOL: Libertadores"}
+    - {source: API_FOOTBALL, competition: 11, season: 2024, name: "CONMEBOL: Sul-Americana"}
+    - {source: API_FOOTBALL, competition: 541, season: 2024, name: "CONMEBOL: Recopa"}
+    - {source: API_FOOTBALL, competition: 9, season: 2024, name: "CONMEBOL: Copa América"}
+    - {source: API_FOOTBALL, competition: 1168, season: 2024, name: "FIFA: Copa Intercontinental"}
+
+providers:
+  demo:
+    enabled: ${DEMO_DATA_ENABLED:true}
+  api-football:
+    base-url: https://v3.football.api-sports.io
+    api-key: ${API_FOOTBALL_KEY:}
+    connect-timeout: 5s
+    response-timeout: 20s
+    min-request-interval: 6500ms   # plano gratuito: 10 requisições por minuto
+    max-page: 3                    # plano gratuito: no máximo 3 páginas por consulta
+    daily-reserve: 5               # requisições que o coletor nunca consome
+    max-retries: 3
+    retry-delay: 5s
