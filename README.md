@@ -1,95 +1,149 @@
 # Power Ranking
 
-Ranking de jogadores e times de futebol com um índice próprio, o **Power Rating**, calculado a partir de estatísticas coletadas e guardadas localmente.
+**English** | [Português](README.pt-BR.md)
+
+A web app that ranks football players and teams with its own index, the **Power Rating**, calculated from statistics that are collected and stored locally. It covers the national leagues of South America and the international competitions run by CONMEBOL and FIFA.
 
 ```
-API-Football → coleta → PostgreSQL → motor de cálculo → API REST → React
+API-Football → collection → PostgreSQL → rating engine → REST API → React
 ```
 
-| Camada   | Tecnologia                                                         |
+## Features
+
+- Player rankings with filters, and team rankings, for each year.
+- An overall ranking that combines every competition, plus a ranking for each league.
+- Player pages that show how the rating was built, season statistics and rating history.
+- Side-by-side player comparison.
+- Versioned rating formulas: new weights create a new version, and past ratings are kept.
+- Data collection that resumes where it stopped and respects the API quota.
+
+The interface is in Brazilian Portuguese.
+
+## Tech stack
+
+| Layer    | Technology                                                         |
 | -------- | ------------------------------------------------------------------ |
 | Backend  | Java 25, Spring Boot 4, WebClient, JPA/Hibernate, Flyway, Maven    |
-| Banco    | PostgreSQL 17                                                      |
+| Database | PostgreSQL 17                                                      |
 | Frontend | React 19, TypeScript, Vite, TanStack Query, React Router, Recharts |
-| Testes   | JUnit, Mockito, Testcontainers, Vitest, Testing Library            |
+| Tests    | JUnit, Mockito, Testcontainers, Vitest, Testing Library            |
 
-## Como executar
+## Getting started
 
-Pré-requisito: Docker.
+You need Docker.
 
-1. Copie `.env.example` para `.env` e preencha `API_FOOTBALL_KEY`. Sem a chave, o app funciona só com a liga fictícia.
-2. Suba tudo:
+1. Copy `.env.example` to `.env` and set `API_FOOTBALL_KEY`, which you can get from the [API-Football dashboard](https://dashboard.api-football.com). Without a key, the app runs with a fictional demo league only.
+2. Start everything:
 
-   ```powershell
+   ```shell
    docker compose up -d --build
    ```
 
-3. Abra <http://localhost:3000>. A API responde em <http://localhost:8080/api>.
+3. Open <http://localhost:3000>. The API is served at <http://localhost:8080/api>.
 
-As portas ficam restritas à sua máquina. A API ainda **não tem autenticação**, inclusive nas rotas que iniciam a coleta e cadastram fórmulas. Não a publique na internet antes de protegê-la.
+> [!WARNING]
+> The API has **no authentication**, including the routes that start data collection and register formulas. Ports are bound to your machine only. Do not expose the app to the internet before protecting it.
 
-### Desenvolvimento
+### Environment variables
 
-Requer JDK 25 (com `JAVA_HOME` apontando para ele) e Node 22.12 ou superior.
+| Variable                             | Default        | Purpose                                                             |
+| ------------------------------------ | -------------- | ------------------------------------------------------------------- |
+| `API_FOOTBALL_KEY`                   | empty          | API-Football key                                                    |
+| `API_FOOTBALL_PLAN`                  | `FREE`         | `FREE` or `PAID`. Sets the allowed seasons, request rate and paging |
+| `DEMO_DATA_ENABLED`                  | `true`         | Loads the fictional demo league                                     |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD` | `powerranking` | Local database credentials                                          |
 
-| Tarefa            | Pasta      | Comando                                 |
-| ----------------- | ---------- | --------------------------------------- |
-| Banco             | raiz       | `docker compose up -d database`         |
-| Backend           | `backend`  | `./mvnw spring-boot:run`                |
-| Frontend          | `frontend` | `npm install` e `npm run dev`           |
-| Testes (backend)  | `backend`  | `./mvnw test` (precisa do Docker ativo) |
-| Testes (frontend) | `frontend` | `npm test`                              |
-| Lint e formatação | `frontend` | `npm run lint` e `npm run format`       |
+### Development
 
-Os testes nunca acessam a API externa nem consomem a cota.
+You need JDK 25, with `JAVA_HOME` pointing to it, and Node 22.12 or later.
 
-## Competições
+| Task            | Folder     | Command                                |
+| --------------- | ---------- | -------------------------------------- |
+| Database        | root       | `docker compose up -d database`        |
+| Backend         | `backend`  | `./mvnw spring-boot:run`               |
+| Frontend        | `frontend` | `npm install`, then `npm run dev`      |
+| Backend tests   | `backend`  | `./mvnw test` (Docker must be running) |
+| Frontend tests  | `frontend` | `npm test`                             |
+| Lint and format | `frontend` | `npm run lint` and `npm run format`    |
 
-O app acompanha as ligas nacionais dos dez países da CONMEBOL e das competições internacionais de CONMEBOL e FIFA. Há dois tipos de ranking:
+Tests never call the external API or use up its quota.
 
-- **Ranking geral:** soma os números de cada jogador em todas as competições e ajusta o rating pela força delas.
-- **Ranking de cada liga:** compara apenas quem atua nela. Copas não têm ranking próprio, porque poucos jogadores somam minutos suficientes.
+## How the Power Rating works
 
-| Grupo           | Competições                                                                                                                                           |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ligas nacionais | Argentina (Copa de la Liga e Liga Profesional), Bolívia, Brasil, Chile, Colômbia, Equador, Paraguai e Uruguai (Apertura e Clausura), Peru e Venezuela |
-| CONMEBOL        | Libertadores, Sul-Americana, Recopa e Copa América (2024)                                                                                             |
-| FIFA            | Copa Intercontinental, Mundial de Clubes (2025) e Copa do Mundo (2026)                                                                                |
+Each statistic is converted to a per-90-minutes value or a success rate. It then becomes a percentile from 0 to 100 among eligible players in the same position. The percentiles form three components:
 
-Estão configurados os anos de 2024, 2025 e 2026. Cada ano é uma temporada à parte: coletar um novo **acrescenta** dados e não altera os anteriores. O ano é escolhido no topo da página e aparece ali assim que tiver ranking.
+| Component   | Weight | Based on                                                                                          |
+| ----------- | ------ | ------------------------------------------------------------------------------------------------- |
+| Attributes  | 50%    | Attack, technique, tactics, defence and creativity, with a separate set for goalkeepers           |
+| Performance | 40%    | Goals, assists, cards and average match rating, reduced for players with fewer than 1,800 minutes |
+| Context     | 10%    | Share of available points won by the player's team                                                |
 
-O plano gratuito da API-Football só dá acesso a 2022–2024. Para coletar 2025 e 2026, assine um plano pago no [painel da API-Football](https://dashboard.api-football.com), defina `API_FOOTBALL_PLAN=PAID` no `.env` e rode `docker compose up -d`.
+- **Minutes played:** players need 900 minutes to be eligible. Those with 90 to 899 get a provisional rating, and those below 90 get none.
+- **Overall ranking:** the rating is multiplied by the average strength of the competitions the player took part in, weighted by minutes.
+- **Teams:** a team's rating is the average of its players' ratings, weighted by minutes.
 
-As Eliminatórias da Copa ficam de fora: a fonte as registra na temporada 2026, mas os jogos são de 2023 a 2025 e contariam no ano errado.
+> [!NOTE]
+> The current weights and competition strengths are **provisional estimates**, not an official index.
 
-Para acrescentar uma competição, inclua-a em `collection.competitions`, no [application.yml](backend/src/main/resources/application.yml), e cadastre uma [versão da fórmula](docs/formula.md) com a força dela. Sem a força, ela é coletada, mas não conta no ranking geral.
+## Competitions
 
-## Coleta de dados
+| Group            | Competitions                                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| National leagues | Argentina (Copa de la Liga and Liga Profesional), Bolivia, Brazil, Chile, Colombia, Ecuador, Paraguay and Uruguay (Apertura and Clausura), Peru and Venezuela |
+| CONMEBOL         | Libertadores, Sudamericana, Recopa and Copa América (2024)                                                                                                    |
+| FIFA             | Intercontinental Cup, Club World Cup (2025) and World Cup (2026)                                                                                              |
 
-A coleta roda ao iniciar, todos os dias às 00:10 UTC (logo após a renovação da cota) e pelo botão do painel. Cada execução busca apenas o que falta.
+The app is configured for 2024, 2025 and 2026. Each year is a separate season, so collecting a new one **adds** data and leaves the others unchanged.
 
-O plano gratuito da API-Football permite 100 requisições por dia, 10 por minuto, 3 páginas por consulta e temporadas de 2022 a 2024. Por isso, os dados chegam em três fases, e cada uma percorre todas as competições antes da seguinte:
+The free API-Football plan only covers 2022 to 2024. To collect 2025 and 2026, subscribe to a paid plan, set `API_FOOTBALL_PLAN=PAID` in `.env` and run `docker compose up -d`.
 
-1. **Times e calendário** (3 requisições por competição).
-2. **Resumo dos elencos** (de 1 a 3 requisições por time). A competição entra no ranking assim que todos os seus times chegam, com o aviso "Dados parciais". O resumo da fonte pode omitir jogadores e repete os números de alguns atletas transferidos no time novo.
-3. **Partidas detalhadas** (1 requisição por jogo). Quando chegam, os totais são refeitos a partir delas.
+World Cup qualifiers are left out: the source labels them as the 2026 season, but the matches took place from 2023 to 2025 and would count towards the wrong year.
 
-Paraguai, Venezuela, Clausura do Uruguai e Recopa não têm dados por partida na fonte em 2024 e permanecem com o resumo. O mesmo vale para uma competição com menos de 95% das partidas cobertas.
+To add a competition, include it under `collection.competitions` in [application.yml](backend/src/main/resources/application.yml) and register a [formula version](docs/formula.md) with its strength. Without a strength, it is collected but does not count towards the overall ranking.
 
-Com o plano gratuito, as fases 1 e 2 levam cerca de 10 dias, e a fase 3, cerca de um mês. Com `API_FOOTBALL_PLAN=PAID`, o ritmo e o número de páginas aumentam sozinhos.
+## Data collection
 
-## Escudos e fotos
+Collection runs at startup, every day at 00:10 UTC, right after the quota resets, and when you click the dashboard button. Each run fetches only what is missing, in three phases. Each phase covers every competition before the next one starts:
 
-As imagens vêm da API-Football pelo id do time ou do jogador e não gastam a cota diária. O nginx do frontend baixa cada uma no primeiro uso e a guarda no volume `media-cache`, então elas não ocupam o repositório. Sem imagem, o app mostra as iniciais.
+1. **Teams and fixtures:** 3 requests per competition.
+2. **Squad totals:** 1 to 3 requests per team. A competition enters the ranking once all its teams have arrived, marked as partial data.
+3. **Match details:** 1 request per match. Season totals are then rebuilt from the matches.
 
-Os escudos são marcas dos clubes. Verifique os direitos de uso antes de publicar o app.
+The free plan allows 100 requests per day. At that rate, phases 1 and 2 for 2024 take about 10 days, and phase 3 about a month.
 
-## Documentação
+Competitions with details for fewer than 95% of their matches keep the squad totals from phase 2, which may omit some players.
 
-- [Arquitetura e diferenças em relação à especificação](docs/arquitetura.md)
-- [Fórmula do Power Rating e como cadastrar outra versão](docs/formula.md)
+## Crests and photos
 
-## Convenções
+Images come from API-Football and do not count towards the daily quota. The frontend server downloads each one on first use and keeps it in a Docker volume, outside the repository.
 
-- Versões seguem o [SemVer](https://semver.org/lang/pt-BR/) e ficam registradas no [CHANGELOG](CHANGELOG.md).
-- Commits seguem o [Conventional Commits](https://www.conventionalcommits.org/pt-br/), com os escopos `backend`, `frontend` e `docs`. Exemplo: `feat(backend): adiciona filtro por idade no ranking`.
+Club crests are trademarks. Check the usage rights before publishing the app.
+
+## Main API routes
+
+| Method and route                        | Returns or does                                 |
+| --------------------------------------- | ----------------------------------------------- |
+| `GET /api/competitions`                 | Competitions known so far                       |
+| `GET /api/competitions/{id}/seasons`    | Seasons of a competition                        |
+| `GET /api/rankings?seasonId={id}`       | Player ranking                                  |
+| `GET /api/rankings/teams?seasonId={id}` | Team ranking                                    |
+| `GET /api/players/{id}`                 | Player profile                                  |
+| `GET /api/players/{id}/rating/history`  | Past ratings of a player                        |
+| `GET /api/formulas`                     | Formula versions                                |
+| `POST /api/formulas`                    | Registers a formula version and makes it active |
+| `POST /api/seasons/{id}/ratings`        | Recalculates a season from local data           |
+| `GET /api/collections`                  | Collection progress                             |
+| `POST /api/collections`                 | Starts collecting pending data                  |
+
+## Documentation
+
+These documents are in Portuguese:
+
+- [Architecture and differences from the specification](docs/arquitetura.md)
+- [Power Rating formula and how to register a new version](docs/formula.md)
+- [Changelog](CHANGELOG.md)
+
+## Conventions
+
+- Versions follow [SemVer](https://semver.org).
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org), with the scopes `backend`, `frontend` and `docs`.
